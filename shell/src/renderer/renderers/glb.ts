@@ -39,7 +39,8 @@ export class GlbRenderer implements FaceRenderer {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // PCFSoftShadowMap was removed from three.js; PCF uses shadow.radius for soft edges.
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.addPortraitLights();
   }
 
