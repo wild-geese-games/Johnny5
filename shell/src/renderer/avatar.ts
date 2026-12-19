@@ -153,6 +153,8 @@ export class Avatar {
     this.lookUntil = cmd.duration && cmd.duration > 0 ? this.time + cmd.duration : Infinity;
   }
   setFollowCursor(on: boolean) { this.followCursor = on; }
+  /** Blink right now, e.g. when an eye is clicked. */
+  blinkNow() { this.blinkStart = -1; this.nextBlink = this.time; }
   setCursor(x: number, y: number) { this.cursor = { x, y }; }
 
   /** Advance by dt seconds and return the frame to render. */

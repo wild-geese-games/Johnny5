@@ -3,11 +3,13 @@
  * editor) and every background helper are started and stopped from here, so
  * the user never runs anything else by hand.
  */
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, screen } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, screen, type MenuItemConstructorOptions } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import type { SpeakCommand } from '../shared/protocol';
+import { AnimationStore } from './animations';
 import { CharacterStore } from './characters';
+import { FRAMING_LABELS, FRAMING_WINDOW, FRAMINGS, type Framing } from '../renderer/renderers/body';
 import { loadConfig } from './config';
 import { startHttpServer } from './httpServer';
 import { claudeMcpConfig, companionSpec, resolveLayout, studioSpec, VOICE_PORT, voiceSpec } from './runtime';
@@ -33,6 +35,7 @@ const assetsDir = join(distDir, '..', 'assets');
 const config = loadConfig(app.getAppPath());
 const settings = new SettingsStore(settingsFile(app.getPath('userData')));
 const characters = new CharacterStore(join(app.getPath('userData'), 'characters'));
+const animations = new AnimationStore(join(app.getPath('userData'), 'animations'));
 const layout = resolveLayout({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, distDir, execPath: process.execPath });
 
 const supervisor = new Supervisor();
@@ -49,7 +52,69 @@ function effective() {
     morphMap: config.morphMap,
     followCursor: s.followCursor,
     lipSyncGain: s.lipSyncGain,
+    framing: s.framing,
+    idleAnimation: animations.has(s.idleAnimation) ? s.idleAnimation : '',
   };
+}
+
+function createAvatar() {
+  createWindow({ ...config, ...FRAMING_WINDOW[settings.get().framing] });
+}
+
+/** Resize the avatar window for a framing, keeping its bottom edge where it was. */
+function fitWindowToFraming(framing: Framing) {
+  const w = getWindow();
+  if (!w) return;
+  const size = FRAMING_WINDOW[framing];
+  const b = w.getBounds();
+  const area = screen.getDisplayMatching(b).workArea;
+  const height = Math.min(size.height, area.height - 20);
+  const bottom = Math.min(b.y + b.height, area.y + area.height);
+  const y = Math.max(area.y, bottom - height);
+  const x = Math.min(Math.max(area.x, b.x + Math.round((b.width - size.width) / 2)), area.x + area.width - size.width);
+  w.setBounds({ x, y, width: size.width, height });
+}
+
+async function importAnimations() {
+  const r = await dialog.showOpenDialog({
+    title: 'Import animations',
+    filters: [{ name: 'Animation (GLB or FBX, Mixamo rig)', extensions: ['glb', 'fbx'] }],
+    properties: ['openFile', 'multiSelections'],
+  });
+  if (r.canceled) return [];
+  const added = r.filePaths.map((f) => animations.import(f));
+  settingsWindow.push();
+  return added;
+}
+
+function playAnimation(id: string) {
+  if (!animations.has(id)) throw new Error('That animation is no longer there.');
+  const w = getWindow();
+  if (!w) return;
+  w.show();
+  w.webContents.send('j5:play-animation', id);
+}
+
+function avatarMenu(): MenuItemConstructorOptions[] {
+  const s = settings.get();
+  const anims = animations.list();
+  return [
+    {
+      label: 'Show',
+      submenu: FRAMINGS.map((f) => ({ label: FRAMING_LABELS[f], type: 'radio' as const, checked: s.framing === f, click: () => settings.update({ framing: f }) })),
+    },
+    {
+      label: 'Play animation',
+      enabled: anims.length > 0,
+      submenu: anims.length ? anims.map((a) => ({ label: a.name, click: () => playAnimation(a.id) })) : [{ label: 'None imported', enabled: false }],
+    },
+    { label: 'Import animations…', click: () => void importAnimations() },
+    { type: 'separator' },
+    { label: 'Settings…', click: () => settingsWindow.open() },
+    { label: 'Open Studio…', click: openStudio },
+    { type: 'separator' },
+    { label: 'Hide Johnny 5', click: () => getWindow()?.hide() },
+  ];
 }
 
 const sendToAvatar = (channel: string, ...args: unknown[]) => getWindow()?.webContents.send(channel, ...args);
@@ -103,7 +168,7 @@ function openStudio() {
 
 function toggleAvatar() {
   const w = getWindow();
-  if (!w) createWindow(config);
+  if (!w) createAvatar();
   else if (w.isVisible()) w.hide();
   else w.show();
   tray?.render();
@@ -118,7 +183,15 @@ async function restartHelpers() {
   await Promise.all([...supervisor.services.values()].map((s) => (s.current.state === 'external' ? s.current : s.restart())));
 }
 
-const settingsWindow = new SettingsWindow(distDir, {
+const settingsWindow: SettingsWindow = new SettingsWindow(distDir, {
+  animations: () => animations.list(),
+  importAnimations,
+  playAnimation,
+  removeAnimation: (id: string) => {
+    animations.remove(id);
+    if (settings.get().idleAnimation === id) settings.update({ idleAnimation: '' });
+    else settingsWindow.push();
+  },
   getSettings: () => settings.get(),
   updateSettings: (patch: Partial<UserSettings>) => settings.update(patch),
   statuses: () => supervisor.statuses(),
@@ -147,7 +220,7 @@ const settingsWindow = new SettingsWindow(distDir, {
     if (!res.ok) throw new Error(`The voice could not speak (${res.status}).`);
     const synth = (await res.json()) as { audio_wav_base64: string; tracks: SpeakCommand['tracks'] };
     const w = getWindow();
-    if (!w) createWindow(config);
+    if (!w) createAvatar();
     else w.show();
     await speech.speak({ audio_wav_base64: synth.audio_wav_base64, tracks: synth.tracks, text: VOICE_SAMPLE, emotion: 'happy', intensity: 0.5, wait: false });
   },
@@ -157,6 +230,25 @@ const settingsWindow = new SettingsWindow(distDir, {
 ipcMain.on('j5:speech-done', (_e, id: number) => speech.finish(id, true));
 ipcMain.on('j5:follow-cursor', (_e, on: boolean) => followCursor(!!on));
 ipcMain.handle('j5:config', () => effective());
+ipcMain.on('j5:drag', (e, dx: number, dy: number) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || w !== getWindow() || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
+  const [x, y] = w.getPosition();
+  w.setPosition(Math.round(x + dx), Math.round(y + dy));
+});
+ipcMain.on('j5:context-menu', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && w === getWindow()) Menu.buildFromTemplate(avatarMenu()).popup({ window: w });
+});
+ipcMain.on('j5:framing', (_e, f: string) => {
+  if ((FRAMINGS as readonly string[]).includes(f)) settings.update({ framing: f as Framing });
+});
+ipcMain.handle('j5:load-animation', async (_e, id: string) => {
+  const p = animations.path(String(id));
+  if (!p) return null;
+  const buf = await readFile(p);
+  return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), ext: extname(p).slice(1).toLowerCase() };
+});
 ipcMain.handle('j5:load-character', async () => {
   const { character } = effective();
   if (!character) return null;
@@ -167,18 +259,23 @@ ipcMain.handle('j5:load-character', async () => {
 
 // A new character or new look settings: reload the avatar page so it picks them up.
 let lastCharacter = effective().character;
+let lastFraming = effective().framing;
 settings.onChange(() => {
   const e = effective();
+  if (e.framing !== lastFraming) {
+    lastFraming = e.framing;
+    fitWindowToFraming(e.framing);
+  }
   const w = getWindow();
   if (e.character !== lastCharacter) {
     lastCharacter = e.character;
     if (w) {
       w.webContents.reload();
       w.show();
-    } else createWindow(config);
+    } else createAvatar();
     notify('Johnny 5 is using your new character.');
   } else {
-    w?.webContents.send('j5:settings', { followCursor: e.followCursor, lipSyncGain: e.lipSyncGain });
+    w?.webContents.send('j5:settings', { followCursor: e.followCursor, lipSyncGain: e.lipSyncGain, framing: e.framing, idleAnimation: e.idleAnimation });
   }
   settingsWindow.push();
 });
@@ -193,7 +290,7 @@ supervisor.on('status', (s: ServiceStatus) => {
 app.on('second-instance', () => {
   const w = getWindow();
   if (w) w.show();
-  else createWindow(config);
+  else createAvatar();
   settingsWindow.open();
 });
 
@@ -226,7 +323,7 @@ app.whenReady().then(async () => {
     quit: () => app.quit(),
   });
   tray.setStatuses(supervisor.statuses());
-  createWindow(config);
+  createAvatar();
   try {
     await startHttpServer(
       {
@@ -261,6 +358,6 @@ app.whenReady().then(async () => {
   void supervisor.get('voice')!.start();
   if (!settings.get().setupDone) settingsWindow.open('setup');
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow(config);
+    if (BrowserWindow.getAllWindows().length === 0) createAvatar();
   });
 });

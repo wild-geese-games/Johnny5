@@ -1,10 +1,11 @@
 import { BrowserWindow, ipcMain, type WebContents } from 'electron';
 import { join } from 'node:path';
+import type { SavedAnimation } from './animations';
 import type { SavedCharacter } from './characters';
 import type { UserSettings } from './settings';
 import type { ServiceStatus } from './supervisor';
 
-export type SettingsPage = 'setup' | 'character' | 'voice' | 'claude';
+export type SettingsPage = 'setup' | 'character' | 'look' | 'voice' | 'claude';
 
 export interface SettingsBackend {
   getSettings: () => UserSettings;
@@ -18,15 +19,20 @@ export interface SettingsBackend {
   importCharacter: () => Promise<unknown>;
   helperLog: (name: string) => string;
   testVoice: (voice?: string) => Promise<void>;
+  animations: () => SavedAnimation[];
+  importAnimations: () => Promise<unknown>;
+  playAnimation: (id: string) => void;
+  removeAnimation: (id: string) => void;
 }
 
 export interface SettingsSnapshot {
   settings: UserSettings;
   statuses: ServiceStatus[];
   characters: (SavedCharacter & { active: boolean })[];
+  animations: SavedAnimation[];
 }
 
-const ACTIONS = ['openStudio', 'restartHelpers', 'copyClaudeSetup', 'useCharacterFromStudio', 'importCharacter', 'helperLog', 'useCharacter', 'useDefaultFace', 'testVoice'] as const;
+const ACTIONS = ['openStudio', 'restartHelpers', 'copyClaudeSetup', 'useCharacterFromStudio', 'importCharacter', 'helperLog', 'useCharacter', 'useDefaultFace', 'testVoice', 'importAnimations', 'playAnimation', 'removeAnimation'] as const;
 export type SettingsAction = (typeof ACTIONS)[number];
 
 export class SettingsWindow {
@@ -57,6 +63,10 @@ export class SettingsWindow {
           return b.helperLog(String(arg));
         case 'testVoice':
           return b.testVoice(arg);
+        case 'playAnimation':
+          return b.playAnimation(String(arg));
+        case 'removeAnimation':
+          return b.removeAnimation(String(arg));
         default:
           return b[name]();
       }
@@ -68,7 +78,7 @@ export class SettingsWindow {
   }
 
   snapshot(): SettingsSnapshot {
-    return { settings: this.b.getSettings(), statuses: this.b.statuses(), characters: this.b.characters() };
+    return { settings: this.b.getSettings(), statuses: this.b.statuses(), characters: this.b.characters(), animations: this.b.animations() };
   }
 
   /** Tell an open settings window that something changed. */
@@ -85,13 +95,17 @@ export class SettingsWindow {
       return;
     }
     const win = new BrowserWindow({
-      width: 760,
-      height: 640,
-      minWidth: 620,
-      minHeight: 480,
+      width: 900,
+      height: 680,
+      minWidth: 720,
+      minHeight: 520,
       title: 'Johnny 5',
-      backgroundColor: '#14161b',
+      backgroundColor: '#0c0e12',
       autoHideMenuBar: true,
+      // Modern frameless look with the system's own window buttons.
+      titleBarStyle: 'hidden',
+      titleBarOverlay: { color: '#0c0e12', symbolColor: '#cfd5df', height: 40 },
+      icon: join(this.distDir, '..', 'assets', 'icon.png'),
       show: false,
       webPreferences: {
         preload: join(this.distDir, 'settingsPreload.cjs'),

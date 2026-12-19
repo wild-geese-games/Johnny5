@@ -11,6 +11,10 @@ export interface UserSettings {
   lipSyncGain: number;
   /** Set once the first-run setup has been completed. */
   setupDone: boolean;
+  /** How much of the character the avatar window shows. */
+  framing: 'face' | 'bust' | 'half' | 'full';
+  /** Imported animation that loops while idle ('' = stand still). */
+  idleAnimation: string;
 }
 
 export const SETTINGS_DEFAULTS: UserSettings = {
@@ -20,6 +24,8 @@ export const SETTINGS_DEFAULTS: UserSettings = {
   followCursor: true,
   lipSyncGain: 0.85,
   setupDone: false,
+  framing: 'face',
+  idleAnimation: '',
 };
 
 function clean(raw: unknown): Partial<UserSettings> {
@@ -32,6 +38,8 @@ function clean(raw: unknown): Partial<UserSettings> {
   if (typeof r.followCursor === 'boolean') out.followCursor = r.followCursor;
   if (typeof r.lipSyncGain === 'number' && r.lipSyncGain >= 0 && r.lipSyncGain <= 3) out.lipSyncGain = r.lipSyncGain;
   if (typeof r.setupDone === 'boolean') out.setupDone = r.setupDone;
+  if (r.framing === 'face' || r.framing === 'bust' || r.framing === 'half' || r.framing === 'full') out.framing = r.framing;
+  if (typeof r.idleAnimation === 'string' && !/[\\/]/.test(r.idleAnimation)) out.idleAnimation = r.idleAnimation;
   return out;
 }
 

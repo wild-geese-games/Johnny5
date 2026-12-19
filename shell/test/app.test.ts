@@ -241,3 +241,22 @@ describe('studio skin', () => {
     expect(studioTitle('Something else')).toBe('Something else');
   });
 });
+
+describe('animation store', () => {
+  it('imports, lists, names and removes animations', async () => {
+    const { AnimationStore } = await import('../src/main/animations');
+    const src = tmp();
+    const f = join(src, 'Happy Idle.fbx');
+    writeFileSync(f, 'x');
+    const store = new AnimationStore(join(tmp(), 'animations'));
+    const a = store.import(f);
+    const b = store.import(f);
+    expect(a.id).toBe('Happy-Idle.fbx');
+    expect(b.id).toBe('Happy-Idle-2.fbx');
+    expect(store.list().map((x) => x.name)).toEqual(['Happy Idle', 'Happy Idle 2']);
+    expect(store.path('../evil.fbx')).toBeNull();
+    store.remove(a.id);
+    expect(store.has(a.id)).toBe(false);
+    expect(() => store.import(join(src, 'nope.txt'))).toThrow(/glb or .fbx/);
+  });
+});
