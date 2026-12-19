@@ -119,19 +119,23 @@ Emotions: `neutral`, `happy`, `sad`, `angry`, `relaxed`, `surprised`, `thinking`
 
 ## Using your own character
 
-Build a character in Humanoit (tested at commit `29ef3b4`), export it as a
-**rigged GLB**, keep it outside this repository, and point the shell at it in
+Build a character in Humanoit (tested at commit `29ef3b4`), keep the export outside this repository, and point the shell at it in
 `shell/johnny5.config.json` (git-ignored):
 
 ```json
 {
   "character": "C:/Users/you/Johnny5Characters/me.glb",
-  "morphMap": {}
+  "morphMap": {},
+  "followCursor": true,
+  "lipSyncGain": 1.3
 }
 ```
 
-Humanoit's rigged export carries 51 ARKit face shapes as morph targets (all but
-`mouthClose`), which is exactly what Johnny 5's lip-sync and expressions drive,
+`lipSyncGain` scales mouth movement (default 1.3; try 1.0 to 1.8). `followCursor`
+makes the eyes and head follow the mouse pointer when idle.
+
+Export it as **Game-ready GLB** (neutral A-pose, Mixamo skeleton). It carries
+51 ARKit face shapes as morph targets (all but `mouthClose`), which is exactly what Johnny 5's lip-sync and expressions drive,
 so no mapping should be needed. `morphMap` lets you rename channels for other
 exporters, e.g. `{"jawOpen": "Face_JawOpen"}`. The window logs which channels
 the character lacks. If the file has no ARKit shapes the face will not move;

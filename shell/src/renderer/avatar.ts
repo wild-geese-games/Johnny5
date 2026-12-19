@@ -46,7 +46,7 @@ const bump = (u: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
 
 export const GESTURE_DEFS: Record<Gesture, GestureDef> = {
   nod: { duration: 0.9, at: (u) => ({ head: { pitch: 0.22 * Math.sin(4 * Math.PI * u) * bump(u) } }) },
-  shake: { duration: 1.1, at: (u) => ({ head: { yaw: 0.26 * Math.sin(4 * Math.PI * u) * bump(u) } }) },
+  shake: { duration: 1.1, at: (u) => ({ head: { yaw: 0.34 * Math.sin(4 * Math.PI * u) * bump(u) } }) },
   tilt: { duration: 1.6, at: (u) => ({ head: { roll: 0.14 * bump(u) }, weights: { browInnerUp: 0.25 * bump(u) } }) },
   think: {
     duration: 2.4,
@@ -118,6 +118,9 @@ export class Avatar {
   private time = 0;
   private head: HeadPose = { yaw: 0, pitch: 0, roll: 0 };
 
+  /** Scales speech mouth movement; 1 = as johnny5-voice produced it. */
+  lipSyncGain = 1;
+
   constructor(private readonly random: () => number = Math.random) {
     this.nextBlink = 1.5 + 3 * random();
   }
@@ -165,6 +168,7 @@ export class Avatar {
       const st = this.speech.clock();
       if (st >= 0) {
         sampleTracks(this.speech.tracks, st, w);
+        if (this.lipSyncGain !== 1) for (const k of Object.keys(w)) w[k] *= this.lipSyncGain;
         talk = Math.min(1, (w.jawOpen ?? 0) * 3);
       }
     }

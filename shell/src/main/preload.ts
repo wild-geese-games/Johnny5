@@ -13,7 +13,7 @@ const api = {
   onCursor: (cb: (x: number, y: number) => void) => on('j5:cursor', cb),
   speechDone: (id: number) => ipcRenderer.send('j5:speech-done', id),
   followCursor: (on: boolean) => ipcRenderer.send('j5:follow-cursor', on),
-  getConfig: (): Promise<{ character: string; morphMap: Record<string, string>; followCursor: boolean }> => ipcRenderer.invoke('j5:config'),
+  getConfig: (): Promise<{ character: string; morphMap: Record<string, string>; followCursor: boolean; lipSyncGain: number }> => ipcRenderer.invoke('j5:config'),
   loadCharacter: (): Promise<ArrayBuffer | null> => ipcRenderer.invoke('j5:load-character'),
 };
 

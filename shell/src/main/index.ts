@@ -31,7 +31,7 @@ function followCursor(on: boolean) {
 
 ipcMain.on('j5:speech-done', (_e, id: number) => speech.finish(id, true));
 ipcMain.on('j5:follow-cursor', (_e, on: boolean) => followCursor(!!on));
-ipcMain.handle('j5:config', () => ({ character: config.character, morphMap: config.morphMap, followCursor: config.followCursor }));
+ipcMain.handle('j5:config', () => ({ character: config.character, morphMap: config.morphMap, followCursor: config.followCursor, lipSyncGain: config.lipSyncGain }));
 ipcMain.handle('j5:load-character', async () => {
   if (!config.character) return null;
   if (extname(config.character).toLowerCase() !== '.glb') throw new Error('character must be a .glb file');

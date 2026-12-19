@@ -36,6 +36,7 @@ async function start() {
   const cfg = await api.getConfig();
   const avatar = new Avatar();
   avatar.setFollowCursor(cfg.followCursor);
+  avatar.lipSyncGain = cfg.lipSyncGain;
   api.followCursor(cfg.followCursor);
 
   const player = new SpeechPlayer(avatar, (id) => api.speechDone(id));

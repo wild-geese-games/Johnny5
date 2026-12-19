@@ -11,9 +11,11 @@ export interface ShellConfig {
   height: number;
   /** Follow the mouse pointer with the eyes when idle. */
   followCursor: boolean;
+  /** Multiplies lip-sync movement. Raise it if the mouth looks timid on your character. */
+  lipSyncGain: number;
 }
 
-export const DEFAULTS: ShellConfig = { character: '', morphMap: {}, port: 3939, width: 420, height: 520, followCursor: true };
+export const DEFAULTS: ShellConfig = { character: '', morphMap: {}, port: 3939, width: 420, height: 520, followCursor: true, lipSyncGain: 1.3 };
 
 /** Config file (johnny5.config.json next to the app, or JOHNNY5_CONFIG), then env vars. */
 export function loadConfig(appDir: string, env: NodeJS.ProcessEnv = process.env): ShellConfig {
@@ -29,6 +31,7 @@ export function loadConfig(appDir: string, env: NodeJS.ProcessEnv = process.env)
   const cfg: ShellConfig = { ...DEFAULTS, ...fromFile };
   if (env.JOHNNY5_CHARACTER !== undefined) cfg.character = env.JOHNNY5_CHARACTER;
   if (env.JOHNNY5_SHELL_PORT) cfg.port = Number(env.JOHNNY5_SHELL_PORT);
+  if (!(typeof cfg.lipSyncGain === 'number' && cfg.lipSyncGain >= 0 && cfg.lipSyncGain <= 3)) cfg.lipSyncGain = DEFAULTS.lipSyncGain;
   if (!Number.isInteger(cfg.port) || cfg.port < 1 || cfg.port > 65535) cfg.port = DEFAULTS.port;
   return cfg;
 }

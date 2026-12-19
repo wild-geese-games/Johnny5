@@ -91,7 +91,7 @@ export class GlbRenderer implements FaceRenderer {
     const box = new THREE.Box3().setFromObject(root);
     const height = box.max.y - box.min.y;
     // A human head is about 1/7.5 of body height; frame head and shoulders.
-    const span = this.head ? Math.max(0.5, height / 3.6) : height * 1.1;
+    const span = this.head ? Math.max(0.45, height / 4.2) : height * 1.1;
     const dist = span / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     // The head bone sits at the base of the skull; centre a little below it
     // so the whole head and the shoulders fit.
