@@ -164,6 +164,7 @@ async function start() {
   $<HTMLInputElement>('follow').onchange = (e) => run(null, () => api.update({ followCursor: (e.target as HTMLInputElement).checked }));
 
   const btn = (id: string) => $<HTMLButtonElement>(id);
+  btn('test-voice').onclick = () => run(btn('test-voice'), () => api.action('testVoice', voice.value));
   btn('open-studio').onclick = () => run(btn('open-studio'), () => api.action('openStudio'));
   btn('use-studio').onclick = () =>
     run(btn('use-studio'), async () => {

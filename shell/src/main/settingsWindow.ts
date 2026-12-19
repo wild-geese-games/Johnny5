@@ -17,6 +17,7 @@ export interface SettingsBackend {
   useCharacterFromStudio: () => Promise<unknown>;
   importCharacter: () => Promise<unknown>;
   helperLog: (name: string) => string;
+  testVoice: (voice?: string) => Promise<void>;
 }
 
 export interface SettingsSnapshot {
@@ -25,7 +26,7 @@ export interface SettingsSnapshot {
   characters: (SavedCharacter & { active: boolean })[];
 }
 
-const ACTIONS = ['openStudio', 'restartHelpers', 'copyClaudeSetup', 'useCharacterFromStudio', 'importCharacter', 'helperLog', 'useCharacter', 'useDefaultFace'] as const;
+const ACTIONS = ['openStudio', 'restartHelpers', 'copyClaudeSetup', 'useCharacterFromStudio', 'importCharacter', 'helperLog', 'useCharacter', 'useDefaultFace', 'testVoice'] as const;
 export type SettingsAction = (typeof ACTIONS)[number];
 
 export class SettingsWindow {
@@ -54,6 +55,8 @@ export class SettingsWindow {
           return b.updateSettings({ character: '' });
         case 'helperLog':
           return b.helperLog(String(arg));
+        case 'testVoice':
+          return b.testVoice(arg);
         default:
           return b[name]();
       }

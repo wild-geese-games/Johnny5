@@ -10,7 +10,7 @@ import type { SpeakCommand } from '../shared/protocol';
 import { CharacterStore } from './characters';
 import { loadConfig } from './config';
 import { startHttpServer } from './httpServer';
-import { claudeMcpConfig, companionSpec, resolveLayout, studioSpec, voiceSpec } from './runtime';
+import { claudeMcpConfig, companionSpec, resolveLayout, studioSpec, VOICE_PORT, voiceSpec } from './runtime';
 import { SettingsStore, settingsFile, type UserSettings } from './settings';
 import { SettingsWindow } from './settingsWindow';
 import { SpeechRegistry } from './speechQueue';
@@ -19,11 +19,15 @@ import { Supervisor, type ServiceStatus } from './supervisor';
 import { AppTray } from './tray';
 import { createWindow, getWindow, isRecreating } from './window';
 
+// Use the discrete GPU on laptops and desktops with two (the avatar and Studio are 3D).
+app.commandLine.appendSwitch('force_high_performance_gpu');
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
 }
 
+const VOICE_SAMPLE = "Hi, I'm Johnny 5. This is how I sound.";
 const distDir = __dirname;
 const assetsDir = join(distDir, '..', 'assets');
 const config = loadConfig(app.getAppPath());
@@ -130,6 +134,23 @@ const settingsWindow = new SettingsWindow(distDir, {
     return saveCharacter(bytes, r.filePaths[0].split(/[\\/]/).pop() || 'character');
   },
   helperLog: (name: string) => supervisor.get(name)?.recentOutput ?? '',
+  testVoice: async (voice?: string) => {
+    const s = settings.get();
+    const v = voice && /^[a-z]{2}_[a-z]+$/.test(voice) ? voice : s.voice;
+    const res = await fetch(`http://127.0.0.1:${VOICE_PORT}/synthesize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: VOICE_SAMPLE, voice: v, speed: s.speed }),
+      signal: AbortSignal.timeout(60_000),
+    }).catch(() => null);
+    if (!res) throw new Error('The voice is not running yet. Check Setup and helpers.');
+    if (!res.ok) throw new Error(`The voice could not speak (${res.status}).`);
+    const synth = (await res.json()) as { audio_wav_base64: string; tracks: SpeakCommand['tracks'] };
+    const w = getWindow();
+    if (!w) createWindow(config);
+    else w.show();
+    await speech.speak({ audio_wav_base64: synth.audio_wav_base64, tracks: synth.tracks, text: VOICE_SAMPLE, emotion: 'happy', intensity: 0.5, wait: false });
+  },
 });
 
 // Avatar window IPC

@@ -233,3 +233,11 @@ describe('tray', () => {
     expect(statusLine({ name: 'voice', label: 'Voice', state: 'failed', detail: 'Did not answer in time' })).toBe('Voice: not working (Did not answer in time)');
   });
 });
+
+describe('studio skin', () => {
+  it('renames the editor in window titles', async () => {
+    const { studioTitle } = await import('../src/main/studioTheme');
+    expect(studioTitle('Petite 01 · Humanoit Editor')).toBe('Petite 01 · Johnny 5 Studio');
+    expect(studioTitle('Something else')).toBe('Something else');
+  });
+});

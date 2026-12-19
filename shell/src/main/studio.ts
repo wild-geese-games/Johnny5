@@ -1,6 +1,7 @@
-import { BrowserWindow, ipcMain, session, shell, type WebContents } from 'electron';
+import { BrowserWindow, dialog, ipcMain, session, shell, type WebContents } from 'electron';
 import { join } from 'node:path';
 import { companionPopupMayNavigate, popupAction, STUDIO_ORIGIN } from './studioUrls';
+import { STUDIO_NAME, studioTitle } from './studioTheme';
 
 const PARTITION = 'persist:studio';
 
@@ -67,7 +68,8 @@ export class Studio {
       minWidth: 960,
       minHeight: 600,
       show: false,
-      title: 'Johnny 5 Studio',
+      title: STUDIO_NAME,
+      icon: join(this.distDir, '..', 'assets', 'icon.png'),
       backgroundColor: '#111318',
       autoHideMenuBar: true,
       webPreferences: {
@@ -118,6 +120,24 @@ export class Studio {
     win.webContents.on('did-start-navigation', (d) => {
       if (d.isMainFrame && !d.isSameDocument) this.bridgeReady = false;
     });
+    // The editor guards unsaved work with beforeunload. Electron would
+    // silently refuse to close; ask the user like a browser does instead.
+    win.webContents.on('will-prevent-unload', (e) => {
+      const choice = dialog.showMessageBoxSync(win, {
+        type: 'question',
+        buttons: ['Keep editing', 'Close the Studio'],
+        defaultId: 0,
+        cancelId: 0,
+        title: 'Close the Studio?',
+        message: 'This character has changes that are not saved in the Studio.',
+        detail: 'Johnny 5 keeps the character you already chose. Unsaved edits in the Studio will be lost.',
+      });
+      if (choice === 1) e.preventDefault();
+    });
+    win.on('page-title-updated', (e, title) => {
+      e.preventDefault();
+      win.setTitle(studioTitle(title));
+    });
     win.once('ready-to-show', () => win.show());
     win.on('closed', () => {
       this.win = null;
@@ -128,7 +148,8 @@ export class Studio {
         this.pending.delete(id);
       }
     });
-    void win.loadURL(`${STUDIO_ORIGIN}/editor`);
+    // The editor's files are local; always load the current build, never a cached older one.
+    void ses.clearCache().finally(() => win.loadURL(`${STUDIO_ORIGIN}/editor`));
     return win;
   }
 

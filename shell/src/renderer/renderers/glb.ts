@@ -5,7 +5,6 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Frame } from '../avatar';
 import { ARKIT_52, isEyeBone, isHeadBone, isNeckBone, resolveBindings } from './bindings';
 import type { FaceRenderer } from './types';
@@ -30,26 +29,86 @@ export class GlbRenderer implements FaceRenderer {
   private tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
   readonly coverage: { driven: string[]; missing: string[] } = { driven: [], missing: [] };
 
+  private lights: { key: THREE.DirectionalLight; fill: THREE.DirectionalLight; edge: THREE.DirectionalLight; back: THREE.DirectionalLight } | null = null;
+
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: false });
+    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: 'high-performance' });
     this.renderer.setClearColor(0x000000, 0);
+    // Match the Studio: plain sRGB output, no tone mapping or environment
+    // map, so skin keeps the colour and contrast it has in the editor.
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    const key = new THREE.DirectionalLight(0xffffff, 1.6);
-    key.position.set(0.6, 1.2, 1.4);
-    const rim = new THREE.DirectionalLight(0xbcd4ff, 0.9);
-    rim.position.set(-1, 1, -1.2);
-    this.scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0x404040, 0.4));
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.addPortraitLights();
+  }
+
+  /**
+   * The Studio's portrait light rig (Humanoit src/studio/rig-light.js, MIT):
+   * a warm key from the upper left with soft shadows, a cool fill, a warm rim
+   * and a back light, over a soft sky/ground ambient.
+   */
+  private addPortraitLights() {
+    const hemi = new THREE.HemisphereLight(0xf3f6ff, 0xffdfd6, 0.91);
+    const dir = (color: number, intensity: number) => {
+      const l = new THREE.DirectionalLight(color, intensity);
+      this.scene.add(l, l.target);
+      return l;
+    };
+    const key = dir(0xfff5ee, 3.18);
+    const fill = dir(0xd3e3ff, 0.57);
+    const edge = dir(0xffebdc, 2.42);
+    const back = dir(0xdbe5ff, 1.23);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.normalBias = 0.00195;
+    key.shadow.bias = -0.000115;
+    key.shadow.radius = 4;
+    key.shadow.intensity = 0.76;
+    this.scene.add(hemi);
+    this.lights = { key, fill, edge, back };
+  }
+
+  /** Place the rig around the head, as the Studio places it around its target. */
+  private aimLights(target: THREE.Vector3, span: number) {
+    if (!this.lights) return;
+    const { key, fill, edge, back } = this.lights;
+    // Portrait key: the Studio's key offset turned 6 degrees at 34 degrees elevation.
+    const keyOffset = new THREE.Vector3(-2.45, 3.2, 3.25);
+    const r = keyOffset.length();
+    const flat = Math.hypot(keyOffset.x, keyOffset.z);
+    const e = THREE.MathUtils.degToRad(34);
+    keyOffset.set((keyOffset.x / flat) * r * Math.cos(e), r * Math.sin(e), (keyOffset.z / flat) * r * Math.cos(e));
+    keyOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(6));
+    const place = (l: THREE.DirectionalLight, offset: THREE.Vector3) => {
+      l.position.copy(target).add(offset);
+      l.target.position.copy(target);
+      l.target.updateMatrixWorld();
+    };
+    place(key, keyOffset);
+    place(fill, new THREE.Vector3(3.4, 0.9, 2.85));
+    place(edge, new THREE.Vector3(2.2, 1.4, -3.3));
+    place(back, new THREE.Vector3(-2, 2, -2.9));
+    // Tight shadow frustum around head and shoulders keeps shadows sharp.
+    const half = span * 1.2;
+    Object.assign(key.shadow.camera, { left: -half, right: half, bottom: -half, top: half, near: 0.1, far: 12 });
+    key.shadow.camera.updateProjectionMatrix();
   }
 
   async load(data: ArrayBuffer, morphMap: Record<string, string>) {
     const gltf = await new GLTFLoader().parseAsync(data, '');
     const root = gltf.scene;
     this.scene.add(root);
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     root.traverse((o) => {
       const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+          for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.anisotropy = maxAniso;
+        }
+      }
       if (m.isMesh && m.morphTargetDictionary && m.morphTargetInfluences) {
         const names = Object.entries(m.morphTargetDictionary).sort((a, b) => a[1] - b[1]).map(([n]) => n);
         const bind = resolveBindings(ARKIT_52, names, morphMap);
@@ -98,10 +157,12 @@ export class GlbRenderer implements FaceRenderer {
     target.y -= this.head ? span * 0.04 : 0;
     this.camera.position.set(target.x, target.y + span * 0.03, target.z + dist);
     this.camera.lookAt(target);
+    this.aimLights(target, span);
   }
 
   resize(width: number, height: number) {
-    this.renderer.setPixelRatio(window.devicePixelRatio || 1);
+    // Render at twice the screen resolution (capped) for clean edges on hair and lashes.
+    this.renderer.setPixelRatio(Math.min(2, Math.max(window.devicePixelRatio || 1, 1) * 2));
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
