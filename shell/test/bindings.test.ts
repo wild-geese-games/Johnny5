@@ -18,3 +18,15 @@ describe('morph bindings', () => {
     expect(b.get('jawOpen')).toBe(1);
   });
 });
+
+import { isEyeBone, isHeadBone, isNeckBone } from '../src/renderer/renderers/bindings';
+
+describe('bone names', () => {
+  it('finds Mixamo and MetaHuman head, neck and eye bones', () => {
+    for (const n of ['mixamorigHead', 'mixamorig:Head', 'head', 'Armature_Head']) expect(isHeadBone(n.toLowerCase())).toBe(true);
+    for (const n of ['mixamorigHeadTop_End', 'forehead', 'mixamorigNeck']) expect(isHeadBone(n.toLowerCase())).toBe(false);
+    for (const n of ['mixamorigNeck', 'neck_01', 'neck']) expect(isNeckBone(n.toLowerCase())).toBe(true);
+    for (const n of ['Left eye', 'Right eye', 'FACIAL_L_Eye', 'eye_r', 'LeftEye']) expect(isEyeBone(n.toLowerCase())).toBe(true);
+    for (const n of ['eyebrow_l', 'FACIAL_L_EyelidUpper', 'mixamorigHead']) expect(isEyeBone(n.toLowerCase())).toBe(false);
+  });
+});

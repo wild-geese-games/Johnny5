@@ -42,3 +42,13 @@ export const ARKIT_52 = [
   'browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight', 'cheekPuff', 'cheekSquintLeft',
   'cheekSquintRight', 'noseSneerLeft', 'noseSneerRight', 'tongueOut',
 ] as const;
+
+/**
+ * Bone names vary by exporter: MetaHuman uses "head" and "neck_01", Mixamo
+ * (Humanoit's game-ready GLB) uses "mixamorigHead", "mixamorigNeck" and
+ * "Left eye". Names arrive lower-cased.
+ */
+export const isHeadBone = (n: string) => /(^|[^a-z])head$|mixamorig\d*:?head$/.test(n);
+export const isNeckBone = (n: string) => /(^|[^a-z])neck(_?0?1)?$|mixamorig\d*:?neck$/.test(n);
+export const isEyeBone = (n: string) =>
+  /^(.*[^a-z])?(facial_)?((l|r|left|right)[ _]?)?eye(ball)?([ _]?(l|r|left|right))?$/.test(n) && !/(brow|lid|lash)/.test(n);

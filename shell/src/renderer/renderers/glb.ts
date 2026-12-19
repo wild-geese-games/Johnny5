@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Frame } from '../avatar';
-import { ARKIT_52, resolveBindings } from './bindings';
+import { ARKIT_52, isEyeBone, isHeadBone, isNeckBone, resolveBindings } from './bindings';
 import type { FaceRenderer } from './types';
 
 interface MorphMesh { mesh: THREE.Mesh; bind: Map<string, number> }
@@ -22,7 +22,7 @@ export class GlbRenderer implements FaceRenderer {
   private neck?: { bone: THREE.Object3D; rest: THREE.Quaternion };
   private eyes: { bone: THREE.Object3D; rest: THREE.Quaternion }[] = [];
   private mixer?: THREE.AnimationMixer;
-  private clock = new THREE.Clock();
+  private last = performance.now();
   private tmpQ = new THREE.Quaternion();
   private tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
   readonly coverage: { driven: string[]; missing: string[] } = { driven: [], missing: [] };
@@ -54,10 +54,9 @@ export class GlbRenderer implements FaceRenderer {
       }
       if ((o as THREE.Bone).isBone || o.type === 'Object3D') {
         const n = o.name.toLowerCase();
-        if (!this.head && /(^|[_:])head$/.test(n)) this.head = { bone: o, rest: o.quaternion.clone() };
-        if (!this.neck && /neck(_?0?1)?$/.test(n)) this.neck = { bone: o, rest: o.quaternion.clone() };
-        if (/(^|[_:])(facial_)?(l|r|left|right)?_?eye(ball)?(_?(l|r|left|right))?$/.test(n) && this.eyes.length < 2)
-          this.eyes.push({ bone: o, rest: o.quaternion.clone() });
+        if (!this.head && isHeadBone(n)) this.head = { bone: o, rest: o.quaternion.clone() };
+        if (!this.neck && isNeckBone(n)) this.neck = { bone: o, rest: o.quaternion.clone() };
+        if (isEyeBone(n) && this.eyes.length < 2) this.eyes.push({ bone: o, rest: o.quaternion.clone() });
       }
     });
     const driven = new Set(this.morphs.flatMap((m) => [...m.bind.keys()]));
@@ -98,7 +97,9 @@ export class GlbRenderer implements FaceRenderer {
   }
 
   render({ weights, head, gaze }: Frame) {
-    this.mixer?.update(this.clock.getDelta());
+    const now = performance.now();
+    this.mixer?.update(Math.min(0.1, (now - this.last) / 1000));
+    this.last = now;
     for (const { mesh, bind } of this.morphs) {
       const inf = mesh.morphTargetInfluences!;
       for (const [ch, idx] of bind) inf[idx] = weights[ch] ?? 0;
