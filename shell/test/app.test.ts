@@ -2,6 +2,9 @@ import { EventEmitter } from 'node:events';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+/** Layout paths use the OS separator; compare with forward slashes. */
+const fwd = (p: string) => p.replace(/\\/g, '/');
 import type { ChildProcess } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { CharacterStore, displayName, isGlb, safeName } from '../src/main/characters';
@@ -130,16 +133,16 @@ describe('Service supervisor', () => {
 describe('runtime layout', () => {
   it('uses the repo checkout in development', () => {
     const l = resolveLayout({ packaged: false, resourcesPath: '/r', distDir: '/repo/shell/dist', execPath: '/e', platform: 'linux', env: {} });
-    expect(l.voiceDir).toBe('/repo/voice');
-    expect(l.python).toBe('/repo/voice/.venv/bin/python');
-    expect(l.humanoitDir).toBe('/repo/studio/vendor/humanoit');
-    expect(l.mcpEntry).toBe('/repo/shell/dist/mcp.mjs');
+    expect(fwd(l.voiceDir)).toBe('/repo/voice');
+    expect(fwd(l.python)).toBe('/repo/voice/.venv/bin/python');
+    expect(fwd(l.humanoitDir)).toBe('/repo/studio/vendor/humanoit');
+    expect(fwd(l.mcpEntry)).toBe('/repo/shell/dist/mcp.mjs');
   });
 
   it('uses the resources folder when packaged', () => {
     const l = resolveLayout({ packaged: true, resourcesPath: '/r', distDir: '/r/app/dist', execPath: '/e', platform: 'linux', env: {} });
-    expect(l.humanoitDir).toBe('/r/humanoit');
-    expect(l.python).toBe('/r/python/bin/python3');
+    expect(fwd(l.humanoitDir)).toBe('/r/humanoit');
+    expect(fwd(l.python)).toBe('/r/python/bin/python3');
   });
 
   it('describes helpers and flags missing installs', () => {
@@ -148,14 +151,14 @@ describe('runtime layout', () => {
     expect(voiceSpec(l, () => true).missing!()).toBeNull();
     expect(studioSpec(l, () => true).env).toMatchObject({ ELECTRON_RUN_AS_NODE: '1' });
     expect(studioSpec(l).healthUrl).toBe('http://127.0.0.1:5850/editor');
-    expect(companionSpec(l).args).toEqual(['/repo/shell/dist/companion-run.mjs', '/repo/studio/vendor/humanoit']);
+    expect(companionSpec(l).args.map(fwd)).toEqual(['/repo/shell/dist/companion-run.mjs', '/repo/studio/vendor/humanoit']);
   });
 
   it('builds a Claude config that runs the bundled MCP server with the app itself', () => {
     const l = resolveLayout({ packaged: true, resourcesPath: '/r', distDir: '/r/app/dist', execPath: '/Apps/Johnny5.exe', platform: 'linux', env: {} });
     const c = claudeMcpConfig(l, 3939).mcpServers.johnny5;
     expect(c.command).toBe('/Apps/Johnny5.exe');
-    expect(c.args).toEqual(['/r/app/dist/mcp.mjs']);
+    expect(c.args.map(fwd)).toEqual(['/r/app/dist/mcp.mjs']);
     expect(c.env.ELECTRON_RUN_AS_NODE).toBe('1');
   });
 });

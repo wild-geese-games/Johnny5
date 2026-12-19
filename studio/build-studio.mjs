@@ -27,7 +27,12 @@ const win = process.platform === 'win32';
 
 function run(cmd, args, opts = {}) {
   console.log(`> ${cmd} ${args.join(' ')}`);
-  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: win, ...opts });
+  // On Windows npm is a .cmd script and needs a shell. Pass one command string
+  // (the arguments here are fixed, never user input) to avoid Node's DEP0190.
+  const useShell = opts.shell ?? win;
+  const r = useShell
+    ? spawnSync([cmd, ...args].join(' '), { stdio: 'inherit', ...opts, shell: true })
+    : spawnSync(cmd, args, { stdio: 'inherit', ...opts, shell: false });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed with exit code ${r.status}`);
 }
 
