@@ -11,6 +11,7 @@ const api = {
   onLook: (cb: (cmd: LookCommand) => void) => on('j5:look', cb),
   onStop: (cb: () => void) => on('j5:stop', cb),
   onCursor: (cb: (x: number, y: number) => void) => on('j5:cursor', cb),
+  onSettings: (cb: (s: { followCursor: boolean; lipSyncGain: number }) => void) => on('j5:settings', cb),
   speechDone: (id: number) => ipcRenderer.send('j5:speech-done', id),
   followCursor: (on: boolean) => ipcRenderer.send('j5:follow-cursor', on),
   getConfig: (): Promise<{ character: string; morphMap: Record<string, string>; followCursor: boolean; lipSyncGain: number }> => ipcRenderer.invoke('j5:config'),

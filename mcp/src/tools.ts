@@ -42,11 +42,15 @@ export const lookShape = {
 
 type Args<S extends z.ZodRawShape> = z.infer<z.ZodObject<S>>;
 
-export function createHandlers(voice: VoiceClient, shell: ShellClient, defaults: Defaults = {}) {
+/** Fixed defaults, or a function that reads them (e.g. from the app's settings) before each speak. */
+export type DefaultsSource = Defaults | (() => Promise<Defaults>);
+
+export function createHandlers(voice: VoiceClient, shell: ShellClient, defaultsSource: DefaultsSource = {}) {
   return {
     async speak(a: Args<typeof speakShape>): Promise<ToolResult> {
       const parts = splitForSpeech(a.text);
       if (!parts.length) return fail('Nothing to say: text is empty.');
+      const defaults = typeof defaultsSource === 'function' ? await defaultsSource().catch((): Defaults => ({})) : defaultsSource;
       const v = a.voice ?? defaults.voice;
       const speed = a.speed ?? defaults.speed;
       let seconds = 0;

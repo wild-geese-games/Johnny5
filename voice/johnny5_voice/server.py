@@ -87,6 +87,21 @@ def create_app(backend: Backend) -> FastAPI:
     return app
 
 
+def _exit_when_stdin_closes() -> None:
+    """The Johnny 5 app keeps our stdin open. When it closes, the app is gone, so stop too."""
+    import sys
+
+    def watch() -> None:
+        try:
+            while sys.stdin.buffer.read(4096):
+                pass
+        except Exception:
+            pass
+        os._exit(0)
+
+    threading.Thread(target=watch, name="parent-watch", daemon=True).start()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Johnny 5 local voice service")
     parser.add_argument("--backend", default=os.environ.get("JOHNNY5_VOICE_BACKEND", "kokoro"),
@@ -94,6 +109,9 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=int(os.environ.get("JOHNNY5_VOICE_PORT", "5577")))
     args = parser.parse_args()
+
+    if os.environ.get("JOHNNY5_WATCH_STDIN") == "1":
+        _exit_when_stdin_closes()
 
     import uvicorn
 

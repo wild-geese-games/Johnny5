@@ -21,3 +21,6 @@ johnny5.config.json
 *.dna
 characters/
 MetaHuman*/
+
+# Built Studio (Humanoit snapshot). Fetched and built by studio/build-studio.mjs.
+studio/vendor/

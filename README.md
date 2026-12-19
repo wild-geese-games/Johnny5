@@ -31,6 +31,40 @@ Claude ──MCP──▶ johnny5-mcp ──HTTP──▶ johnny5-voice (Python,
 
 All three only listen on localhost.
 
+## The app
+
+`shell/` is the Johnny 5 app. It lives in the tray and starts everything
+else itself, so there is only one program to run:
+
+- **Avatar**: the transparent window. Click the tray icon to show or hide it.
+- **Studio**: the Humanoit character editor, built into the app. Design a
+  character and press **Use for Johnny 5**; the app saves it and the avatar
+  switches to it. No export or file copying.
+- **Settings**: character list and GLB import, voice, speed, mouth movement,
+  eye follow, helper status, and **Copy Claude setup**.
+- **Helpers**: the voice service starts with the app; the Studio's editor
+  server and its helper (Humanoit Companion) start when the Studio opens.
+  Each is restarted if it crashes and stopped on quit. A helper that is
+  already running on its port is used as it is.
+
+Claude starts the MCP server itself. **Copy Claude setup** gives a config
+entry that runs the MCP server bundled in the app, so no separate Node
+install is needed.
+
+### Building the Studio
+
+The Studio is a clean snapshot of Humanoit at a pinned commit (no git
+history), plus a small bridge file in `studio/patch/`. Build it once:
+
+```powershell
+node studio/build-studio.mjs
+```
+
+It downloads the snapshot, applies the bridge, installs Humanoit's public
+npm dependencies and builds the editor into `studio/vendor/` (git-ignored).
+Epic MetaHuman data is not part of it: the Studio's helper downloads that on
+your own machine, after you accept Epic's terms in the editor.
+
 ## Setup
 
 You need Python 3.12 (Kokoro's English phonemiser does not install cleanly on

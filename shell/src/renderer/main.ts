@@ -49,6 +49,11 @@ async function start() {
     if (c.target === 'cursor') api.followCursor(true);
   });
   api.onCursor((x, y) => avatar.setCursor(x, y));
+  api.onSettings((s) => {
+    avatar.setFollowCursor(s.followCursor);
+    avatar.lipSyncGain = s.lipSyncGain;
+    api.followCursor(s.followCursor);
+  });
 
   const renderer = await pickRenderer();
   const fit = () => renderer.resize(window.innerWidth, window.innerHeight);

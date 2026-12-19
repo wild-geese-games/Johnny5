@@ -2,7 +2,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { ShellClient, VoiceClient } from './clients.js';
-import { createHandlers, emoteShape, gestureShape, lookShape, speakShape } from './tools.js';
+import { createHandlers, type Defaults, emoteShape, gestureShape, lookShape, speakShape } from './tools.js';
 
 const VERSION = '0.1.0';
 
@@ -15,8 +15,18 @@ export const INSTRUCTIONS = `You have a face and a voice: the Johnny 5 avatar on
 async function main() {
   const voice = new VoiceClient(process.env.JOHNNY5_VOICE_URL ?? 'http://127.0.0.1:5577');
   const shell = new ShellClient(process.env.JOHNNY5_SHELL_URL ?? 'http://127.0.0.1:3939');
-  const speed = process.env.JOHNNY5_SPEED ? Number(process.env.JOHNNY5_SPEED) : undefined;
-  const h = createHandlers(voice, shell, { voice: process.env.JOHNNY5_VOICE || undefined, speed });
+  const envSpeed = process.env.JOHNNY5_SPEED ? Number(process.env.JOHNNY5_SPEED) : undefined;
+  const envVoice = process.env.JOHNNY5_VOICE || undefined;
+  // Voice and speed come from the env if set, otherwise from the app's settings.
+  let cached: { at: number; value: Defaults } | null = null;
+  const defaults = async (): Promise<Defaults> => {
+    if (!cached || Date.now() - cached.at > 5000) {
+      const h = await shell.health().catch(() => ({}) as Record<string, unknown>);
+      cached = { at: Date.now(), value: { voice: typeof h.voice === 'string' ? h.voice : undefined, speed: typeof h.speed === 'number' ? h.speed : undefined } };
+    }
+    return { voice: envVoice ?? cached.value.voice, speed: envSpeed ?? cached.value.speed };
+  };
+  const h = createHandlers(voice, shell, defaults);
 
   const server = new McpServer({ name: 'johnny5', version: VERSION }, { instructions: INSTRUCTIONS });
   server.registerTool('speak', {
