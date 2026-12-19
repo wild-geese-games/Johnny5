@@ -1,0 +1,23 @@
+node_modules/
+dist/
+release/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Local configuration (may contain paths to your own character)
+johnny5.config.json
+
+# Characters and Epic MetaHuman data must never be committed.
+# Each user builds and exports their own character locally.
+*.glb
+*.gltf
+*.fbx
+*.uasset
+*.umap
+*.dna
+characters/
+MetaHuman*/
