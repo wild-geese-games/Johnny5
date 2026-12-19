@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "johnny5-voice"
+version = "0.1.0"
+description = "Local Kokoro text-to-speech with phoneme timings and ARKit lip-sync tracks for Johnny 5"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "numpy",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+# torch 2.16 removed torch.jit.script, which misaki's English phonemiser
+# (via spacy-curated-transformers) still needs. Lift once that is fixed upstream.
+kokoro = ["kokoro>=0.9.4,<0.10", "soundfile", "torch<2.16"]
+dev = ["pytest", "httpx"]
+
+[project.scripts]
+johnny5-voice = "johnny5_voice.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["johnny5_voice"]

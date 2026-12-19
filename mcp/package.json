@@ -1,0 +1,25 @@
+{
+  "name": "johnny5-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets Claude speak and emote through the Johnny 5 avatar",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "johnny5-mcp": "dist/index.js" },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
