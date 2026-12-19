@@ -14,11 +14,12 @@ describe('sampleTracks', () => {
 });
 
 describe('gazeWeights', () => {
-  it('turns both eyes the same way', () => {
+  it('turns both eyes towards the screen side asked for', () => {
+    // Screen right is the character's own left.
     const w = gazeWeights(0.5, -0.2);
-    expect(w.eyeLookOutRight).toBe(0.5);
-    expect(w.eyeLookInLeft).toBe(0.5);
-    expect(w.eyeLookOutLeft).toBe(0);
+    expect(w.eyeLookOutLeft).toBe(0.5);
+    expect(w.eyeLookInRight).toBe(0.5);
+    expect(w.eyeLookOutRight).toBe(0);
     expect(w.eyeLookDownLeft).toBe(0.2);
   });
 });

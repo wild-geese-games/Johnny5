@@ -46,7 +46,7 @@ export interface GestureCommand {
 
 export interface LookCommand {
   target?: LookTarget;
-  /** -1 (left) .. 1 (right), used when target is omitted. */
+  /** -1 (screen left) .. 1 (screen right), from the viewer's side; used when target is omitted. */
   x?: number;
   /** -1 (down) .. 1 (up), used when target is omitted. */
   y?: number;

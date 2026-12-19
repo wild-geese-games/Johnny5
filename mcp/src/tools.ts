@@ -34,8 +34,8 @@ export const emoteShape = {
 };
 export const gestureShape = { gesture: z.enum(GESTURES) };
 export const lookShape = {
-  target: z.enum(LOOK_TARGETS).optional().describe('"user" looks at the person; "cursor" follows the mouse pointer.'),
-  x: z.number().min(-1).max(1).optional().describe('-1 left .. 1 right, when no target is given'),
+  target: z.enum(LOOK_TARGETS).optional().describe('"user" looks at the person; "left"/"right" are as the person sees the screen; "cursor" follows the mouse pointer.'),
+  x: z.number().min(-1).max(1).optional().describe('-1 screen left .. 1 screen right (the user\'s view), when no target is given'),
   y: z.number().min(-1).max(1).optional().describe('-1 down .. 1 up, when no target is given'),
   duration: z.number().min(0).max(600).optional().describe('Seconds before looking back at the user. Omit to hold.'),
 };

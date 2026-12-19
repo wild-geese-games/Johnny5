@@ -45,8 +45,8 @@ interface GestureDef {
 const bump = (u: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
 
 export const GESTURE_DEFS: Record<Gesture, GestureDef> = {
-  nod: { duration: 0.9, at: (u) => ({ head: { pitch: 0.16 * Math.sin(4 * Math.PI * u) * bump(u) } }) },
-  shake: { duration: 1.1, at: (u) => ({ head: { yaw: 0.22 * Math.sin(4 * Math.PI * u) * bump(u) } }) },
+  nod: { duration: 0.9, at: (u) => ({ head: { pitch: 0.22 * Math.sin(4 * Math.PI * u) * bump(u) } }) },
+  shake: { duration: 1.1, at: (u) => ({ head: { yaw: 0.26 * Math.sin(4 * Math.PI * u) * bump(u) } }) },
   tilt: { duration: 1.6, at: (u) => ({ head: { roll: 0.14 * bump(u) }, weights: { browInnerUp: 0.25 * bump(u) } }) },
   think: {
     duration: 2.4,
@@ -78,12 +78,15 @@ export function sampleTracks(tracks: Tracks, t: number, out: Weights = {}): Weig
   return out;
 }
 
-/** Convert a gaze direction into the eight ARKit eye-look channels. */
+/**
+ * Convert a gaze direction into the eight ARKit eye-look channels.
+ * x is from the viewer's point of view: x > 0 looks towards the screen's
+ * right, which is the character's own left (its left eye looks out).
+ */
 export function gazeWeights(x: number, y: number, out: Weights = {}): Weights {
-  const right = Math.max(0, x), left = Math.max(0, -x), up = Math.max(0, y), down = Math.max(0, -y);
-  // Looking right: right eye looks out, left eye looks in.
-  out.eyeLookOutRight = right; out.eyeLookInLeft = right;
-  out.eyeLookOutLeft = left; out.eyeLookInRight = left;
+  const screenRight = Math.max(0, x), screenLeft = Math.max(0, -x), up = Math.max(0, y), down = Math.max(0, -y);
+  out.eyeLookOutLeft = screenRight; out.eyeLookInRight = screenRight;
+  out.eyeLookOutRight = screenLeft; out.eyeLookInLeft = screenLeft;
   out.eyeLookUpLeft = up; out.eyeLookUpRight = up;
   out.eyeLookDownLeft = down; out.eyeLookDownRight = down;
   return out;

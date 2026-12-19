@@ -11,6 +11,8 @@ import { ARKIT_52, isEyeBone, isHeadBone, isNeckBone, resolveBindings } from './
 import type { FaceRenderer } from './types';
 
 interface MorphMesh { mesh: THREE.Mesh; bind: Map<string, number> }
+/** A bone we turn: its rest local rotation and rest rotation relative to the character root. */
+interface Driven { bone: THREE.Object3D; rest: THREE.Quaternion; restWorld: THREE.Quaternion }
 
 export class GlbRenderer implements FaceRenderer {
   readonly name = 'glb';
@@ -18,12 +20,13 @@ export class GlbRenderer implements FaceRenderer {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(22, 1, 0.01, 50);
   private morphs: MorphMesh[] = [];
-  private head?: { bone: THREE.Object3D; rest: THREE.Quaternion };
-  private neck?: { bone: THREE.Object3D; rest: THREE.Quaternion };
-  private eyes: { bone: THREE.Object3D; rest: THREE.Quaternion }[] = [];
+  private head?: Driven;
+  private neck?: Driven;
+  private eyes: Driven[] = [];
   private mixer?: THREE.AnimationMixer;
   private last = performance.now();
   private tmpQ = new THREE.Quaternion();
+  private tmpQ2 = new THREE.Quaternion();
   private tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
   readonly coverage: { driven: string[]; missing: string[] } = { driven: [], missing: [] };
 
@@ -54,11 +57,17 @@ export class GlbRenderer implements FaceRenderer {
       }
       if ((o as THREE.Bone).isBone || o.type === 'Object3D') {
         const n = o.name.toLowerCase();
-        if (!this.head && isHeadBone(n)) this.head = { bone: o, rest: o.quaternion.clone() };
-        if (!this.neck && isNeckBone(n)) this.neck = { bone: o, rest: o.quaternion.clone() };
-        if (isEyeBone(n) && this.eyes.length < 2) this.eyes.push({ bone: o, rest: o.quaternion.clone() });
+        const drive = (): Driven => ({ bone: o, rest: o.quaternion.clone(), restWorld: new THREE.Quaternion() });
+        if (!this.head && isHeadBone(n)) this.head = drive();
+        if (!this.neck && isNeckBone(n)) this.neck = drive();
+        if (isEyeBone(n) && this.eyes.length < 2) this.eyes.push(drive());
       }
     });
+    // Bone axes differ between rigs (Mixamo vs MetaHuman), so we rotate in the
+    // character's own frame: remember each bone's rest rotation in that frame.
+    root.updateMatrixWorld(true);
+    const rootInv = root.getWorldQuaternion(new THREE.Quaternion()).invert();
+    for (const d of [this.head, this.neck, ...this.eyes]) if (d) d.restWorld.copy(rootInv).multiply(d.bone.getWorldQuaternion(new THREE.Quaternion()));
     const driven = new Set(this.morphs.flatMap((m) => [...m.bind.keys()]));
     this.coverage.driven = [...driven];
     this.coverage.missing = ARKIT_52.filter((n) => !driven.has(n));
@@ -82,10 +91,12 @@ export class GlbRenderer implements FaceRenderer {
     const box = new THREE.Box3().setFromObject(root);
     const height = box.max.y - box.min.y;
     // A human head is about 1/7.5 of body height; frame head and shoulders.
-    const span = this.head ? Math.max(0.35, height / 4.5) : height * 1.1;
+    const span = this.head ? Math.max(0.5, height / 3.6) : height * 1.1;
     const dist = span / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    target.y -= this.head ? span * 0.12 : 0;
-    this.camera.position.set(target.x, target.y + span * 0.05, target.z + dist);
+    // The head bone sits at the base of the skull; centre a little below it
+    // so the whole head and the shoulders fit.
+    target.y -= this.head ? span * 0.04 : 0;
+    this.camera.position.set(target.x, target.y + span * 0.03, target.z + dist);
     this.camera.lookAt(target);
   }
 
@@ -104,10 +115,16 @@ export class GlbRenderer implements FaceRenderer {
       const inf = mesh.morphTargetInfluences!;
       for (const [ch, idx] of bind) inf[idx] = weights[ch] ?? 0;
     }
-    const apply = (b: { bone: THREE.Object3D; rest: THREE.Quaternion } | undefined, yaw: number, pitch: number, roll: number) => {
+    // yaw > 0 turns towards the viewer's right, pitch > 0 looks up, roll > 0
+    // tilts the top of the head towards the viewer's right. The character
+    // faces +Z, so these are rotations about the root's Y, X and Z axes,
+    // re-expressed in each bone's own frame: local = rest * W^-1 * D * W.
+    const apply = (b: Driven | undefined, yaw: number, pitch: number, roll: number) => {
       if (!b) return;
       this.tmpE.set(-pitch, yaw, -roll);
-      b.bone.quaternion.copy(b.rest).multiply(this.tmpQ.setFromEuler(this.tmpE));
+      this.tmpQ.setFromEuler(this.tmpE);
+      this.tmpQ2.copy(b.restWorld).invert().multiply(this.tmpQ).multiply(b.restWorld);
+      b.bone.quaternion.copy(b.rest).multiply(this.tmpQ2);
     };
     // Split head motion between neck and head so it bends naturally.
     apply(this.neck, head.yaw * 0.4, head.pitch * 0.4, head.roll * 0.4);
