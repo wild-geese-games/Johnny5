@@ -47,7 +47,9 @@ pip install -e ".[kokoro]"
 johnny5-voice
 ```
 
-The first run downloads Kokoro-82M (about 330 MB) from Hugging Face. Optional:
+The first run downloads Kokoro-82M (about 330 MB) from Hugging Face. The
+`kokoro` extra pins `torch` below 2.16, because 2.16 removed an API that
+Kokoro's English phonemiser still uses. Optional:
 install [eSpeak NG](https://github.com/espeak-ng/espeak-ng/releases) so Kokoro
 can pronounce words missing from its dictionary.
 

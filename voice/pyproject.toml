@@ -16,7 +16,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-kokoro = ["kokoro>=0.9.4,<0.10", "soundfile"]
+# torch 2.16 removed torch.jit.script, which misaki's English phonemiser
+# (via spacy-curated-transformers) still needs. Lift once that is fixed upstream.
+kokoro = ["kokoro>=0.9.4,<0.10", "soundfile", "torch<2.16"]
 dev = ["pytest", "httpx"]
 
 [project.scripts]
