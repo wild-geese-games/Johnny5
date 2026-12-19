@@ -79,7 +79,7 @@ VISEME_POSES: dict[str, dict[str, float]] = {
     "PP": {"mouthPressLeft": 0.45, "mouthPressRight": 0.45, "mouthRollLower": 0.35,
            "mouthRollUpper": 0.25, "mouthClose": 0.3},
     "FF": {"mouthRollLower": 0.6, "mouthUpperUpLeft": 0.25, "mouthUpperUpRight": 0.25, "jawOpen": 0.08},
-    "TH": {"jawOpen": 0.16, "tongueOut": 0.35, "mouthStretchLeft": 0.1, "mouthStretchRight": 0.1},
+    "TH": {"jawOpen": 0.14, "tongueOut": 0.12, "mouthStretchLeft": 0.1, "mouthStretchRight": 0.1},
     "DD": {"jawOpen": 0.18, "mouthStretchLeft": 0.15, "mouthStretchRight": 0.15},
     "kk": {"jawOpen": 0.22, "mouthStretchLeft": 0.1, "mouthStretchRight": 0.1},
     "CH": {"mouthFunnel": 0.5, "mouthPucker": 0.2, "jawOpen": 0.12,
@@ -88,13 +88,13 @@ VISEME_POSES: dict[str, dict[str, float]] = {
            "mouthSmileLeft": 0.1, "mouthSmileRight": 0.1},
     "nn": {"jawOpen": 0.15, "mouthStretchLeft": 0.1, "mouthStretchRight": 0.1},
     "RR": {"mouthPucker": 0.35, "mouthFunnel": 0.25, "jawOpen": 0.12},
-    "aa": {"jawOpen": 0.6, "mouthLowerDownLeft": 0.3, "mouthLowerDownRight": 0.3,
+    "aa": {"jawOpen": 0.45, "mouthLowerDownLeft": 0.2, "mouthLowerDownRight": 0.2,
            "mouthUpperUpLeft": 0.1, "mouthUpperUpRight": 0.1},
-    "E": {"jawOpen": 0.35, "mouthStretchLeft": 0.3, "mouthStretchRight": 0.3,
+    "E": {"jawOpen": 0.28, "mouthStretchLeft": 0.3, "mouthStretchRight": 0.3,
           "mouthLowerDownLeft": 0.15, "mouthLowerDownRight": 0.15},
     "I": {"jawOpen": 0.18, "mouthStretchLeft": 0.4, "mouthStretchRight": 0.4,
           "mouthSmileLeft": 0.2, "mouthSmileRight": 0.2},
-    "O": {"jawOpen": 0.4, "mouthFunnel": 0.6, "mouthPucker": 0.2},
+    "O": {"jawOpen": 0.32, "mouthFunnel": 0.5, "mouthPucker": 0.2},
     "U": {"jawOpen": 0.12, "mouthPucker": 0.7, "mouthFunnel": 0.35},
 }
 
@@ -178,7 +178,7 @@ def build_tracks(
     fps: int = 50,
     articulation: float = 1.0,
     lead: float = 0.03,
-    decay: float = 0.045,
+    decay: float = 0.055,
     precision: int = 3,
 ) -> dict:
     """Sample ARKit weights at ``fps`` frames per second.

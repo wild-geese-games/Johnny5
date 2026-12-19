@@ -127,11 +127,11 @@ Build a character in Humanoit (tested at commit `29ef3b4`), keep the export outs
   "character": "C:/Users/you/Johnny5Characters/me.glb",
   "morphMap": {},
   "followCursor": true,
-  "lipSyncGain": 1.3
+  "lipSyncGain": 0.85
 }
 ```
 
-`lipSyncGain` scales mouth movement (default 1.3; try 1.0 to 1.8). `followCursor`
+`lipSyncGain` scales mouth movement (default 0.85; try 0.6 to 1.3). `followCursor`
 makes the eyes and head follow the mouse pointer when idle.
 
 Export it as **Game-ready GLB** (neutral A-pose, Mixamo skeleton). It carries

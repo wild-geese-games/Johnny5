@@ -43,7 +43,7 @@ def test_tracks_open_on_vowels_and_close_on_bilabials():
     assert tr["frames"] == len(jaw) == 46
     vowel_peak = max(jaw[8:16])
     closure = jaw[int(0.38 * 50)]
-    assert vowel_peak > 0.4
+    assert vowel_peak > 0.25
     assert closure < 0.25
     assert jaw[0] < 0.1 and jaw[-1] < 0.1
     assert all(0.0 <= v <= 1.0 for ch in tr["channels"].values() for v in ch)

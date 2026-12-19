@@ -15,7 +15,7 @@ export interface ShellConfig {
   lipSyncGain: number;
 }
 
-export const DEFAULTS: ShellConfig = { character: '', morphMap: {}, port: 3939, width: 420, height: 520, followCursor: true, lipSyncGain: 1.3 };
+export const DEFAULTS: ShellConfig = { character: '', morphMap: {}, port: 3939, width: 420, height: 520, followCursor: true, lipSyncGain: 0.85 };
 
 /** Config file (johnny5.config.json next to the app, or JOHNNY5_CONFIG), then env vars. */
 export function loadConfig(appDir: string, env: NodeJS.ProcessEnv = process.env): ShellConfig {
