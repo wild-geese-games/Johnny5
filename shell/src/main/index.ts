@@ -168,10 +168,12 @@ supervisor.on('status', (s: ServiceStatus) => {
   if (s.state === 'failed') notify(`${s.label} stopped working. Open Settings to restart it.`);
 });
 
+// Starting Johnny 5 again (e.g. from the Start menu) brings back the avatar and Settings.
 app.on('second-instance', () => {
   const w = getWindow();
   if (w) w.show();
   else createWindow(config);
+  settingsWindow.open();
 });
 
 // Closing windows never quits: Johnny 5 lives in the tray.
