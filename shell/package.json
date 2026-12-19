@@ -9,7 +9,8 @@
     "build": "node build.mjs",
     "start": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dist": "npm run build && electron-builder --win dir"
   },
   "dependencies": {
     "three": "^0.187.0"
@@ -20,6 +21,50 @@
     "electron": "^45.8.2",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "electron-builder": "^26.0.0"
+  },
+  "productName": "Johnny 5",
+  "build": {
+    "appId": "com.wildgeesegames.johnny5",
+    "productName": "Johnny 5",
+    "directories": {
+      "output": "release"
+    },
+    "asar": false,
+    "files": [
+      "dist/**/*",
+      "!dist/**/*.map",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../voice",
+        "to": "voice",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!tests/**",
+          "!.pytest_cache/**"
+        ]
+      },
+      {
+        "from": "../studio/vendor/humanoit",
+        "to": "humanoit",
+        "filter": [
+          "**/*",
+          "!.git/**"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        "dir"
+      ],
+      "signAndEditExecutable": true
+    },
+    "npmRebuild": false
   }
 }

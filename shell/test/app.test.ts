@@ -140,9 +140,11 @@ describe('runtime layout', () => {
   });
 
   it('uses the resources folder when packaged', () => {
-    const l = resolveLayout({ packaged: true, resourcesPath: '/r', distDir: '/r/app/dist', execPath: '/e', platform: 'linux', env: {} });
+    const l = resolveLayout({ packaged: true, resourcesPath: '/r', distDir: '/r/app/dist', execPath: '/e', platform: 'linux', env: {}, exists: () => true });
     expect(fwd(l.humanoitDir)).toBe('/r/humanoit');
     expect(fwd(l.python)).toBe('/r/python/bin/python3');
+    const noPy = resolveLayout({ packaged: true, resourcesPath: '/r', distDir: '/r/app/dist', execPath: '/e', platform: 'linux', env: {}, exists: () => false });
+    expect(fwd(noPy.python)).toBe('/r/voice/.venv/bin/python');
   });
 
   it('describes helpers and flags missing installs', () => {

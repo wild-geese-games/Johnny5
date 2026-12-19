@@ -40,19 +40,19 @@ export function resolveLayout(opts: {
   execPath: string;
   platform?: NodeJS.Platform;
   env?: NodeJS.ProcessEnv;
+  exists?: (p: string) => boolean;
 }): RuntimeLayout {
   const platform = opts.platform ?? process.platform;
   const env = opts.env ?? process.env;
   const repo = join(opts.distDir, '..', '..');
   const base = opts.packaged ? opts.resourcesPath : repo;
   const voiceDir = join(base, 'voice');
+  // A packaged build prefers its own bundled Python; a build made from a
+  // checkout carries the voice's virtual environment instead.
+  const bundled = platform === 'win32' ? join(base, 'python', 'python.exe') : join(base, 'python', 'bin', 'python3');
   const python =
     env.JOHNNY5_PYTHON ||
-    (opts.packaged
-      ? platform === 'win32'
-        ? join(base, 'python', 'python.exe')
-        : join(base, 'python', 'bin', 'python3')
-      : venvPython(join(voiceDir, '.venv'), platform));
+    (opts.packaged && (opts.exists ?? existsSync)(bundled) ? bundled : venvPython(join(voiceDir, '.venv'), platform));
   const humanoitDir = env.JOHNNY5_HUMANOIT_DIR || join(base, opts.packaged ? 'humanoit' : join('studio', 'vendor', 'humanoit'));
   return {
     voiceDir,

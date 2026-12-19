@@ -24,6 +24,10 @@ import { createWindow, getWindow, isRecreating } from './window';
 // Use the discrete GPU on laptops and desktops with two (the avatar and Studio are 3D).
 app.commandLine.appendSwitch('force_high_performance_gpu');
 
+// One data folder (settings, characters, animations) whether run from the
+// checkout or as the packaged "Johnny 5.exe".
+app.setPath('userData', join(app.getPath('appData'), 'johnny5-shell'));
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
